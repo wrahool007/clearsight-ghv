@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Vision Health: 4 in 10 people who can’t see clearly at a distance just need glasses</title>
+<meta name="description" content="A globe and seven questions about distance vision, ending with a two-minute Clearsight test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem("gvh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}})();</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#questions">Skip to the questions</a>
+<p class="zoomnote" id="zoomNote" role="status" hidden>This page is zoomed in too far to fit the screen. Press <kbd>Ctrl</kbd> + <kbd>0</kbd> (<kbd>Cmd</kbd> + <kbd>0</kbd> on a Mac) to reset the browser zoom.</p>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Global Vision Health, back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="9"/><circle cx="16" cy="16" r="4.6"/></svg>
+    <span>Global Vision Health</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#start">The globe</a>
+    <a href="#questions">Seven questions</a>
+    <a href="#why">Why it matters</a>
+    <a href="#compare">Compare</a>
+    <a href="#scorecard">Scorecard</a>
+    <a href="#insight">Can you read it?</a>
+    <button type="button" class="theme-toggle" id="theme" aria-pressed="false">Dark mode</button>
+  </nav>
+</header>
+
+<main id="top">
+<!-- 1 · hero: the argument (top left, Week 9), the globe, the country -->
+<section class="hero" id="start" aria-labelledby="heroTitle">
+  <div class="hero-left">
+  <div class="hero-text">
+    <p class="kicker">Distance vision, worldwide · 2023</p>
+    <h1 id="heroTitle"><span class="big">4 in 10</span> people who can’t see clearly at a distance just need glasses.</h1>
+    <p class="lede">That’s <strong>132 million</strong> of the <strong>326 million</strong> people with distance vision loss. Many of them don’t know it.</p>
+    <dl class="totals" aria-label="The argument in numbers">
+      <div><dt>326 million</dt><dd>can’t see clearly at a distance</dd></div>
+      <div><dt>1 in 3</dt><dd>over-50s who need glasses don’t have working ones</dd></div>
+      <div><dt>1 in 2</dt><dd>people projected to be short-sighted by 2050</dd></div>
+    </dl>
+    <a class="scrollcue" href="#questions" id="scrollCue">↓ Seven questions about your country</a>
+  </div>
+
+  <aside class="card" id="card" aria-live="polite" aria-labelledby="cardName"></aside>
+  </div>
+
+  <div class="hero-globe">
+  <div class="globe-stage">
+    <figure class="globe-box">
+      <canvas id="globe" tabindex="0" role="img" aria-describedby="globeHelp" aria-label="Globe of distance vision loss by country"></canvas>
+      <p class="vh" id="globeHelp">Drag or use the arrow keys to turn the globe, plus and minus to zoom, Enter to choose the country in the middle.</p>
+      <p class="loading" id="loading">Loading the planet…</p>
+      <div class="tip" id="tip" role="tooltip" hidden></div>
+      <p class="dotbadge" id="dotBadge" hidden></p>
+    </figure>
+    <div class="side-panel">
+      <div class="filters" role="group" aria-label="Choose a country">
+      <div class="field field--grow">
+        <label for="search">Your country</label>
+        <input id="search" list="countryList" placeholder="Type a country" autocomplete="off" spellcheck="false">
+        <datalist id="countryList"></datalist>
+      </div>
+      <div class="field">
+        <label for="fRegion">Region</label>
+        <select id="fRegion"><option value="all">All regions</option></select>
+      </div>
+      <div class="field">
+        <label for="fIncome">Income group</label>
+        <select id="fIncome"><option value="all">All incomes</option></select>
+      </div>
+    </div>
+      <p class="hint" id="searchMsg" role="status"></p>
+      <aside class="legend" id="legend" aria-label="Colour scale"></aside>
+      <div class="lens" role="group" aria-label="What the globe shows">
+      <fieldset class="seg" id="measure">
+        <legend>Colour the globe by</legend>
+        <label><input type="radio" name="m" value="distance" checked><span>Distance vision loss</span></label>
+        <label><input type="radio" name="m" value="glasses"><span>Just needs glasses</span></label>
+        <label><input type="radio" name="m" value="gap"><span>Glasses gap</span></label>
+        <label><input type="radio" name="m" value="myopia"><span>Myopia (short-sightedness)</span></label>
+      </fieldset>
+      <fieldset class="seg" id="time"><legend>Year</legend></fieldset>
+      <div class="view">
+        <button type="button" class="btn-ghost" id="dots" aria-pressed="false" aria-describedby="dotsHint">Show people as dots</button>
+        <button type="button" class="btn-ghost" id="spin" aria-pressed="true">Pause spin</button>
+        <button type="button" class="btn-ghost" id="flat" aria-pressed="false">Flat map</button>
+        <a class="btn-ghost" href="#compare">Compare two countries</a>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 2 · seven questions -->
+<section class="questions" id="questions" aria-labelledby="qTitle">
+  <header class="section-head">
+    <p class="kicker">Seven questions</p>
+    <h2 id="qTitle">From “how many?” to “am I one of them?”</h2>
+    <p class="lede" id="qFor">Every chart below follows the country you choose on the globe.</p>
+  </header>
+
+  <div class="viewbar" id="viewbar" role="region" aria-label="Countries and dimensions in view">
+    <div class="vb-row">
+      <span class="vb-label">Countries in view</span>
+      <div class="tags" id="setTags" aria-live="polite"></div>
+      <label class="vh" for="setAdd">Add a country</label>
+      <input id="setAdd" list="countryList" placeholder="+ Add a country" autocomplete="off" spellcheck="false">
+      <label class="vh" for="setRegion">Add a whole region</label>
+      <select id="setRegion"><option value="">+ Add a region</option></select>
+      <button type="button" class="btn-ghost" id="setReset">Reset</button>
+    </div>
+    <div class="vb-row">
+      <span class="vb-label">Dimensions</span>
+      <div class="dimchips" id="dimChips" role="group" aria-label="Show or hide dimensions"></div>
+      <button type="button" class="btn-ghost" id="hlToggle" aria-pressed="true">Clear highlight</button>
+    </div>
+    <p class="vb-note" id="vbNote"></p>
+  </div>
+
+  <div class="qgrid">
+    <article class="q q--wide" id="q1">
+      <p class="qnum">1 · Burden</p>
+      <h3>How many people around me can’t see clearly at a distance?</h3>
+      <p class="answer" id="ans1"></p>
+      <div class="q1-row">
+      <figure class="chart">
+        <figcaption class="ctitle" id="t1"></figcaption>
+        <div class="icons" id="c1" role="img" aria-describedby="a1"></div>
+        <div class="icon-key" id="k1" aria-hidden="true"></div>
+        <p class="alt" id="a1"></p>
+      </figure>
+      <figure class="chart">
+        <figcaption class="ctitle">Median share with distance vision loss, by region and income group</figcaption>
+        <div class="heat" id="heatBurden"></div>
+        <p class="alt">Heatmap. Rows are GBD regions, columns are income groups. Each cell is the median country’s age-standardized share (2023). Darker means more people affected.</p>
+      </figure>
+      </div>
+    </article>
+
+    <article class="q" id="q2">
+      <p class="qnum">2 · Causes</p>
+      <h3>Why can’t they see clearly?</h3>
+      <p class="answer" id="ans2"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t2"></figcaption>
+        <div class="box box--s"><canvas id="c2" role="img" aria-describedby="a2"></canvas><div class="ctip" id="tip2" hidden></div></div>
+        <p class="alt" id="a2"></p>
+      </figure>
+    </article>
+
+    <article class="q" id="q3">
+      <p class="qnum">3 · Access</p>
+      <h3>So why don’t they have glasses?</h3>
+      <p class="answer" id="ans3"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t3"></figcaption>
+        <div class="box box--s"><canvas id="c3" role="img" aria-describedby="a3"></canvas><div class="ctip" id="tip3" hidden></div></div>
+        <p class="chart-note">2030 projections are published for countries only, so the region and world bars show 2023.</p>
+        <p class="alt" id="a3"></p>
+      </figure>
+    </article>
+
+    <article class="q" id="q4">
+      <p class="qnum">4 · Refractive error and myopia</p>
+      <h3>Is this my generation’s problem?</h3>
+      <p class="answer" id="ans4"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t4"></figcaption>
+        <div class="box"><canvas id="c4" role="img" aria-describedby="a4"></canvas><div class="ctip" id="tip4" hidden></div></div>
+        <p class="alt" id="a4"></p>
+      </figure>
+    </article>
+
+    <article class="q" id="q5">
+      <p class="qnum">5 · Lifestyle and environment</p>
+      <h3>Where is short-sightedness most common?</h3>
+      <p class="answer" id="ans5"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t5"></figcaption>
+        <div class="box"><canvas id="c5" role="img" aria-describedby="a5"></canvas><div class="ctip" id="tip5" hidden></div></div>
+        <p class="alt" id="a5"></p>
+      </figure>
+    </article>
+
+    <article class="q" id="q6">
+      <p class="qnum">6 · Population and ageing</p>
+      <h3>Will it get worse by 2050?</h3>
+      <p class="answer" id="ans6"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t6"></figcaption>
+        <div class="box"><canvas id="c6" role="img" aria-describedby="a6"></canvas><div class="ctip" id="tip6" hidden></div></div>
+        <p class="alt" id="a6"></p>
+      </figure>
+    </article>
+
+    <article class="q" id="q7">
+      <p class="qnum">7 · What it costs</p>
+      <h3>What does it cost children?</h3>
+      <p class="answer" id="ans7"></p>
+      <figure class="chart">
+        <figcaption class="ctitle" id="t7"></figcaption>
+        <div class="box box--tall"><canvas id="c7" role="img" aria-describedby="a7"></canvas><div class="ctip" id="tip7" hidden></div></div>
+        <p class="alt" id="a7"></p>
+      </figure>
+    </article>
+  </div>
+
+  <div class="findings" aria-labelledby="fTitle">
+    <h3 id="fTitle" class="vh">Three findings across dimensions</h3>
+    <article class="finding"><p class="fk">Finding 1 · Access × Causes</p><p class="fbig" id="f1big"></p><p id="f1"></p></article>
+    <article class="finding"><p class="fk">Finding 2 · Access × Burden</p><p class="fbig" id="f2big"></p><p id="f2"></p></article>
+    <article class="finding"><p class="fk">Finding 3 · Population × Burden</p><p class="fbig" id="f3big"></p><p id="f3"></p></article>
+    <article class="finding"><p class="fk">Finding 4 · Lifestyle × Myopia</p><p class="fbig" id="f4big"></p><p id="f4"></p></article>
+  </div>
+</section>
+
+<!-- Why it matters (professor's feedback): reasons to care beyond your own eyes -->
+<section class="why" id="why" aria-labelledby="whyTitle">
+  <header class="section-head">
+    <p class="kicker">Why it matters</p>
+    <h2 id="whyTitle">Why should you care, even if your eyes are fine?</h2>
+    <p class="lede">Uncorrected vision shapes how children learn, how people work, how healthy eyes stay, and who gets left behind. It’s also one of the cheapest problems in health to fix.</p>
+  </header>
+  <div class="whygrid" id="whyGrid"></div>
+  <article class="q whychart">
+    <p class="qnum">The cost to work</p>
+    <h3>What poor vision costs economies every year</h3>
+    <p class="answer" id="ansW"></p>
+    <figure class="chart">
+      <figcaption class="ctitle" id="tW"></figcaption>
+      <div class="box box--tall"><canvas id="cW" role="img" aria-describedby="aW"></canvas><div class="ctip" id="tipW" hidden></div></div>
+      <p class="alt" id="aW"></p>
+    </figure>
+  </article>
+</section>
+
+
+
+
+
+<!-- 4 · Explore (built in Part 3) -->
+<section class="compare" id="compare" aria-labelledby="cTitle">
+  <header class="section-head">
+    <p class="kicker">Compare</p>
+    <h2 id="cTitle">How do countries compare across all six dimensions?</h2>
+    <p class="lede">Pick two to four of your countries in view. Each axis is a need score from 0 to 100: a country’s percentile among all 204, where 100 means the greatest need.</p>
+  </header>
+  <div class="cmpgrid">
+    <div class="controls">
+      <p class="vb-label">Countries on the radar (2 to 4)</p>
+      <div class="radarpick" id="radarPick" role="group" aria-label="Countries on the radar"></div>
+      <p class="hint" id="radarMsg" role="status"></p>
+      <dl class="dimkey" id="dimKey"></dl>
+    </div>
+    <figure class="chart q">
+      <figcaption class="ctitle" id="tR"></figcaption>
+      <div class="box box--radar"><canvas id="cR" role="img" aria-describedby="aR"></canvas><div class="ctip" id="tipR" hidden></div></div>
+      <p class="alt" id="aR"></p>
+    </figure>
+  </div>
+</section>
+
+<section class="scorecard" id="scorecard" aria-labelledby="sTitle">
+  <header class="section-head">
+    <p class="kicker">Vision Need Scorecard</p>
+    <h2 id="sTitle">Where the need is greatest for you</h2>
+    <p class="lede">Set how much each dimension matters to you, from 0 (ignore it) to 10 (matters most). Every country gets a score out of 100, and the top three for your weights are shown on the right.</p>
+  </header>
+  <div class="scgrid">
+    <div class="controls">
+      <div id="sliders"></div>
+      <dl class="dimkey" aria-label="What each dimension measures">
+        <div><dt>Burden</dt><dd>How many people have moderate-to-severe distance vision loss (age-adjusted, 2023).</dd></div>
+        <div><dt>Refractive error &amp; myopia</dt><dd>Share of people projected to be short-sighted by 2050 (regional estimate).</dd></div>
+        <div><dt>Causes</dt><dd>Share of that vision loss that glasses alone would fix.</dd></div>
+        <div><dt>Access</dt><dd>Share of over-50s who need glasses but don’t have working ones.</dd></div>
+        <div><dt>Population &amp; ageing</dt><dd>Projected growth in people with vision loss, 2023 to 2050.</dd></div>
+        <div><dt>Lifestyle</dt><dd>Share of people online, a proxy for screen time and indoor life.</dd></div>
+      </dl>
+      <p class="vb-label">Your weights</p>
+      <div class="wbar" id="wbar" role="img" aria-label="Share of the score given to each dimension"></div>
+      <div class="wlegend" id="wlegend"></div>
+      <div class="scope" role="group" aria-label="Which countries to rank">
+        <label><input type="radio" name="scope" value="all" checked> <span>All 204 countries</span></label>
+        <label><input type="radio" name="scope" value="set"> <span>Countries in view</span></label>
+      </div>
+      <button type="button" class="btn-ghost" id="wReset">Reset weights</button>
+    </div>
+    <div class="scmain">
+      <p class="rank-note" id="rankNote" role="status" hidden></p>
+      <div class="reco" id="reco" aria-live="polite"></div>
+      <figure class="chart q">
+        <figcaption class="ctitle" id="tS"></figcaption>
+        <div class="box box--score"><canvas id="cS" role="img" aria-describedby="aS"></canvas><div class="ctip" id="tipS" hidden></div></div>
+        <p class="alt" id="aS"></p>
+      </figure>
+    </div>
+  </div>
+</section>
+<section class="questions handoff-wrap">
+  <div class="handoff">
+    <div>
+      <p class="kicker">The last question is yours</p>
+      <h2>Are you one of them?</h2>
+      <p class="transition">Part 1 explored the evidence. Part 2 checks your own vision.</p>
+      <p>Most people with a distance problem don’t know they have one. Clearsight checks your distance vision in about two minutes, with a webcam and your hands.</p>
+    </div>
+    <button type="button" class="cta cta--big" data-clearsight>Test your distance vision with Clearsight</button>
+  </div>
+</section>
+
+<!-- 3 · Insight Panel -->
+<section class="insight" id="insight" aria-labelledby="iTitle">
+  <header class="section-head">
+    <p class="kicker">Insight Panel</p>
+    <h2 id="iTitle">Can you read it from here?</h2>
+    <p class="lede">The same sign, seen with different eyes. Letters stop being readable once they’re smaller than the angle your eyes can resolve (Snellen, 1862; Peña, 2025).</p>
+  </header>
+  <div class="insight-grid">
+    <div class="controls">
+      <div class="field">
+        <label for="iDist">How far away are you? <output id="iDistOut" for="iDist">20 m</output></label>
+        <input type="range" id="iDist" min="1" max="70" value="20" step="1">
+      </div>
+      <div class="field">
+        <label for="iVision">Vision</label>
+        <select id="iVision">
+          <option value="20">Normal (20/20)</option>
+          <option value="40">Mild loss (20/40)</option>
+          <option value="60" selected>Moderate loss (20/60)</option>
+          <option value="200">Severe loss (20/200)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="iSign">What are you reading?</label>
+        <select id="iSign">
+          <option value="0.10" data-text="KING ST" selected>A street sign (10 cm letters)</option>
+          <option value="0.25" data-text="99 UBC">A bus number (25 cm)</option>
+          <option value="0.04" data-text="EXAM 2 PM">A lecture slide (4 cm)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="iCountry">Country</label>
+        <select id="iCountry"></select>
+      </div>
+    </div>
+    <div class="sign-stage">
+      <div class="sign" id="sign" aria-live="polite"><span id="signText">KING ST</span></div>
+      <p class="sign-verdict" id="verdict"></p>
+      <svg class="ruler" id="ruler" role="img" aria-label="Distance at which each kind of vision can still read the sign"></svg>
+      <p class="sign-people" id="iPeople"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p><strong>Sources.</strong> GBD 2023 (IHME, 2024): distance and near vision loss, uncorrected refraction, ages 5–29. Bourne et al. (2025): effective refractive error coverage, adults 50+. Holden et al. (2016): myopia by GBD region, 2000–2050. IAPB Vision Atlas (Dhakhwa et al., 2024): school years lost. UN WPP 2024 and World Bank: population and internet use.</p>
+  <p>Rahul Kharel · Visualization Technologies I · Northeastern University, Vancouver · The data visualization behind Clearsight, a webcam distance-vision screening tool (MSc thesis).</p>
+</footer>
+
+<section class="modal" id="csModal" role="dialog" aria-modal="true" aria-labelledby="csHead" hidden>
+  <div class="modal-in">
+    <button type="button" class="close" id="csClose" aria-label="Close">×</button>
+    <h2 id="csHead">Can you see clearly at a distance?</h2>
+    <p class="modal-lead">Clearsight checks in about two minutes, with just a webcam and your hands.</p>
+    <ol class="steps">
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="32" rx="4"/><circle cx="32" cy="30" r="7"/><path d="M24 54h16M32 46v8"/></svg>
+        <strong>It measures how far away you are</strong><span>from the size of your iris, so every symbol is drawn to the right size.</span></li>
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="16" stroke-width="7" fill="none" stroke-dasharray="94 7" stroke-dashoffset="-3"/></svg>
+        <strong>You point at the gap</strong><span>in a ring, getting smaller line by line.</span></li>
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="40" text-anchor="middle" font-size="17" font-weight="700">20/20</text></svg>
+        <strong>You get your result</strong><span>and whether it’s worth seeing an optometrist.</span></li>
+    </ol>
+    <p class="modal-note">Take your glasses off first. Clearsight is a screening check, not a diagnosis.</p>
+    <a class="cta cta--big" id="csGo" href="#">Start the Clearsight test</a>
+    <p class="modal-note" id="csWhere"></p>
+  </div>
+</section>
+
+<section class="vh" id="summary" aria-live="polite"></section>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="data/gvh-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

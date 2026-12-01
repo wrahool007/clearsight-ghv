@@ -1,0 +1,26 @@
+--- base8/js/app.js	2026-12-01 21:33:41.492306921 +0000
++++ /home/claude/Dash8/js/app.js	2026-12-01 21:20:38.717149650 +0000
+@@ -512,9 +512,21 @@
+   const DEFAULT_W = [7, 5, 5, 8, 3, 2]; S.w = DEFAULT_W.slice(); S.scope = "all";   /* a starting point that leads with burden and access; visitors change it */
+   $("sliders").innerHTML = DIMS.map((d, i) => `<div class="slider"><label for="w${i}"><i style="background:${DCOL[i]}"></i>${d.label}</label><output id="wo${i}" for="w${i}">${S.w[i]}</output>
+     <input type="range" id="w${i}" min="0" max="10" step="1" value="${S.w[i]}" aria-describedby="wd${i}"><span class="vh" id="wd${i}">${d.desc}</span></div>`).join("");
+-  DIMS.forEach((d, i) => $("w" + i).addEventListener("input", e => { S.w[i] = +e.target.value; $("wo" + i).textContent = S.w[i]; drawScore(); }));
+-  $("wReset").addEventListener("click", () => { S.w = DEFAULT_W.slice(); DIMS.forEach((d, i) => { $("w" + i).value = S.w[i]; $("wo" + i).textContent = S.w[i]; }); drawScore(); });
++  DIMS.forEach((d, i) => $("w" + i).addEventListener("input", e => { S.w[i] = +e.target.value; $("wo" + i).textContent = S.w[i]; drawScore(); rankUpdated(i); }));
++  $("wReset").addEventListener("click", () => { S.w = DEFAULT_W.slice(); DIMS.forEach((d, i) => { $("w" + i).value = S.w[i]; $("wo" + i).textContent = S.w[i]; }); drawScore(); rankUpdated(-1); });
+   document.querySelectorAll('input[name="scope"]').forEach(r => r.addEventListener("change", () => { S.scope = r.value; drawScore(); }));
++  /* After a weight changes: say so in words, and flash the top-three cards whose place changed */
++  let prevTop = [], lastChanged = [];
++  function rankUpdated(i){
++    const note = $("rankNote"), items = [...document.querySelectorAll("#reco .reco-list li")];
++    const topName = items[0] ? items[0].querySelector("b").textContent.replace(/^1\.\s*/, "") : "";
++    const moved = items.filter((li, k) => lastChanged[k]);
++    note.textContent = i < 0 ? "Ranking reset to the default weights."
++      : `Ranking updated. ${DIMS[i].label} now has ${S.w[i]} of 10 influence.${moved.length && topName ? ` ${topName} is now first.` : ""}`;
++    note.hidden = false;
++    moved.forEach(li => { li.classList.remove("moved"); void li.offsetWidth; li.classList.add("moved"); });
++  }
++
+   function drawScore(){
+     const W = d3.sum(S.w), share = S.w.map(w => W ? w / W * 100 : 0);
+     $("wbar").innerHTML = share.map((s, i) => s ? `<span style="width:${s}%;background:${DCOL[i]}" title="${DIMS[i].label}: ${fmt(s)}%"></span>` : "").join("");
