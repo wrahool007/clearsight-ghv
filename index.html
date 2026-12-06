@@ -41,7 +41,7 @@
     <p class="lede">That’s <strong>132 million</strong> of the <strong>326 million</strong> people with distance vision loss. Many of them don’t know it.</p>
     <dl class="totals" aria-label="The argument in numbers">
       <div><dt>326 million</dt><dd>can’t see clearly at a distance</dd></div>
-      <div><dt>1 in 3</dt><dd>over-50s who need glasses don’t have working ones</dd></div>
+      <div><dt>1 in 3</dt><dd>over-50s who need glasses don’t have the correct prescription</dd></div>
       <div><dt>1 in 2</dt><dd>people projected to be short-sighted by 2050</dd></div>
     </dl>
     <a class="scrollcue" href="#questions" id="scrollCue">↓ Seven questions about your country</a>
@@ -57,7 +57,6 @@
       <p class="vh" id="globeHelp">Drag or use the arrow keys to turn the globe, plus and minus to zoom, Enter to choose the country in the middle.</p>
       <p class="loading" id="loading">Loading the planet…</p>
       <div class="tip" id="tip" role="tooltip" hidden></div>
-      <p class="dotbadge" id="dotBadge" hidden></p>
     </figure>
     <div class="side-panel">
       <div class="filters" role="group" aria-label="Choose a country">
@@ -70,30 +69,31 @@
         <label for="fRegion">Region</label>
         <select id="fRegion"><option value="all">All regions</option></select>
       </div>
-      <div class="field">
-        <label for="fIncome">Income group</label>
-        <select id="fIncome"><option value="all">All incomes</option></select>
-      </div>
     </div>
       <p class="hint" id="searchMsg" role="status"></p>
       <aside class="legend" id="legend" aria-label="Colour scale"></aside>
+      <div class="lens-wrap">
       <div class="lens" role="group" aria-label="What the globe shows">
       <fieldset class="seg" id="measure">
         <legend>Colour the globe by</legend>
         <label><input type="radio" name="m" value="distance" checked><span>Distance vision loss</span></label>
-        <label><input type="radio" name="m" value="glasses"><span>Just needs glasses</span></label>
-        <label><input type="radio" name="m" value="gap"><span>Glasses gap</span></label>
+        <label><input type="radio" name="m" value="glasses"><span>Uncorrected refractive error</span></label>
+        <label><input type="radio" name="m" value="gap"><span>Without correct glasses</span></label>
         <label><input type="radio" name="m" value="myopia"><span>Myopia (short-sightedness)</span></label>
       </fieldset>
-      <fieldset class="seg" id="time"><legend>Year</legend></fieldset>
       <div class="view">
         <button type="button" class="btn-ghost" id="dots" aria-pressed="false" aria-describedby="dotsHint">Show people as dots</button>
         <button type="button" class="btn-ghost" id="spin" aria-pressed="true">Pause spin</button>
         <button type="button" class="btn-ghost" id="flat" aria-pressed="false">Flat map</button>
-        <a class="btn-ghost" href="#compare">Compare two countries</a>
       </div>
     </div>
     </div>
+      <div class="yearbox">
+        <fieldset class="seg" id="time"><legend>Year</legend></fieldset>
+      </div>
+
+    </div>
+
   </div>
 </div>
 </section>
@@ -107,19 +107,25 @@
   </header>
 
   <div class="viewbar" id="viewbar" role="region" aria-label="Countries and dimensions in view">
-    <div class="vb-row">
-      <span class="vb-label">Countries in view</span>
-      <div class="tags" id="setTags" aria-live="polite"></div>
-      <label class="vh" for="setAdd">Add a country</label>
-      <input id="setAdd" list="countryList" placeholder="+ Add a country" autocomplete="off" spellcheck="false">
-      <label class="vh" for="setRegion">Add a whole region</label>
-      <select id="setRegion"><option value="">+ Add a region</option></select>
-      <button type="button" class="btn-ghost" id="setReset">Reset</button>
-    </div>
-    <div class="vb-row">
-      <span class="vb-label">Dimensions</span>
-      <div class="dimchips" id="dimChips" role="group" aria-label="Show or hide dimensions"></div>
-      <button type="button" class="btn-ghost" id="hlToggle" aria-pressed="true">Clear highlight</button>
+    <div class="vb-cols">
+      <div class="vb-col">
+        <p class="vb-head">Select country for view</p>
+        <div class="vb-row">
+          <div class="tags" id="setTags" aria-live="polite"></div>
+          <label class="vh" for="setAdd">Add a country</label>
+          <input id="setAdd" list="countryList" placeholder="+ Add a country" autocomplete="off" spellcheck="false">
+          <label class="vh" for="setRegion">Add a whole region</label>
+          <select id="setRegion"><option value="">+ Add a region</option></select>
+          <button type="button" class="btn-ghost" id="setReset">Reset</button>
+        </div>
+      </div>
+      <div class="vb-col">
+        <p class="vb-head">Select dimension for view</p>
+        <div class="vb-row">
+          <div class="dimchips" id="dimChips" role="group" aria-label="Show or hide dimensions"></div>
+          <button type="button" class="btn-ghost" id="hlToggle" aria-pressed="true">Clear highlight</button>
+        </div>
+      </div>
     </div>
     <p class="vb-note" id="vbNote"></p>
   </div>
@@ -269,36 +275,31 @@
 
 <section class="scorecard" id="scorecard" aria-labelledby="sTitle">
   <header class="section-head">
-    <p class="kicker">Vision Need Scorecard</p>
-    <h2 id="sTitle">Where the need is greatest for you</h2>
-    <p class="lede">Set how much each dimension matters to you, from 0 (ignore it) to 10 (matters most). Every country gets a score out of 100, and the top three for your weights are shown on the right.</p>
+    <p class="kicker">Scorecard</p>
+    <h2 id="sTitle">Where the need is greatest?</h2>
+    <p class="lede">Choose what matters to you. 0 means ignore it, 10 means it matters most. Each country gets a score out of 100. Higher means greater need.</p>
   </header>
   <div class="scgrid">
-    <div class="controls">
-      <div id="sliders"></div>
-      <dl class="dimkey" aria-label="What each dimension measures">
-        <div><dt>Burden</dt><dd>How many people have moderate-to-severe distance vision loss (age-adjusted, 2023).</dd></div>
-        <div><dt>Refractive error &amp; myopia</dt><dd>Share of people projected to be short-sighted by 2050 (regional estimate).</dd></div>
-        <div><dt>Causes</dt><dd>Share of that vision loss that glasses alone would fix.</dd></div>
-        <div><dt>Access</dt><dd>Share of over-50s who need glasses but don’t have working ones.</dd></div>
-        <div><dt>Population &amp; ageing</dt><dd>Projected growth in people with vision loss, 2023 to 2050.</dd></div>
-        <div><dt>Lifestyle</dt><dd>Share of people online, a proxy for screen time and indoor life.</dd></div>
-      </dl>
-      <p class="vb-label">Your weights</p>
-      <div class="wbar" id="wbar" role="img" aria-label="Share of the score given to each dimension"></div>
-      <div class="wlegend" id="wlegend"></div>
+    <div class="sc-col sc-controls">
+      <h3 class="sc-head">1 · What matters to you</h3>
+      <div class="controls">
+        <div id="sliders"></div>
+        <p class="vb-label">Your weights</p>
+        <div class="wbar" id="wbar" role="img" aria-label="Share of the score given to each dimension"></div>
+        <div class="wlegend" id="wlegend"></div>
+        <p class="rank-note" id="rankNote" role="status" hidden></p>
+        <button type="button" class="btn-ghost" id="wReset">Reset weights</button>
+      </div>
+    </div>
+    <div class="sc-col sc-chart">
+      <h3 class="sc-head">2 · All countries</h3>
       <div class="scope" role="group" aria-label="Which countries to rank">
         <label><input type="radio" name="scope" value="all" checked> <span>All 204 countries</span></label>
         <label><input type="radio" name="scope" value="set"> <span>Countries in view</span></label>
       </div>
-      <button type="button" class="btn-ghost" id="wReset">Reset weights</button>
-    </div>
-    <div class="scmain">
-      <p class="rank-note" id="rankNote" role="status" hidden></p>
-      <div class="reco" id="reco" aria-live="polite"></div>
       <figure class="chart q">
         <figcaption class="ctitle" id="tS"></figcaption>
-        <div class="box box--score"><canvas id="cS" role="img" aria-describedby="aS"></canvas><div class="ctip" id="tipS" hidden></div></div>
+        <div class="chart-scroll" id="chartScroll"><div class="box box--score" id="boxS"><canvas id="cS" role="img" aria-describedby="aS"></canvas><div class="ctip" id="tipS" hidden></div></div></div>
         <p class="alt" id="aS"></p>
       </figure>
     </div>

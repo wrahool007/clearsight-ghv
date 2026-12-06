@@ -27,6 +27,10 @@
   const fmt = (v, d=0) => v == null || Number.isNaN(v) ? "no data" : v.toLocaleString("en-CA", {maximumFractionDigits:d, minimumFractionDigits:0});
   const people = v => v == null ? "no data" : v >= 1e9 ? fmt(v/1e9, 2) + " billion" : v >= 1e6 ? fmt(v/1e6, v >= 1e8 ? 0 : 1) + " million" : fmt(Math.round(v));
   const ordinal = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
+  const GP2000 = G.global_myopia_projection[0], K2000 = (GP2000.people_billions * 1e9) / d3.sum(ALL, c => (c.myopia[2000] / 100) * c.population_2023);   /* scaled so the countries add up to the global 2000 figure */
+  const popAt = (c, y) => { const p0 = c.population_2023 * K2000, p1 = c.population_2023, p2 = c.population_2050;
+    if(y <= 2023) return Math.exp(Math.log(p0) + (y - 2000) / 23 * (Math.log(p1) - Math.log(p0)));
+    return Math.exp(Math.log(p1) + (y - 2023) / 27 * (Math.log(p2) - Math.log(p1))); };
   const erecOf = (c, y) => y === 2030 ? (c.erec_2030_both ?? EREC[c.gbd_super_region][0]) : (c.erec_2023_both ?? c.erec_2023_super_both);
   const erecRegional = c => c.erec_2023_both == null;
   const buildCOL = () => ({ocean:tok("--ocean"), edge:tok("--ocean-edge"), grat:tok("--grat"), nodata:tok("--nodata"), nodata2:tok("--nodata-2"), line:tok("--land-line"), select:tok("--select"),
@@ -40,12 +44,12 @@
   const LENS = {
     distance:{label:"Distance vision loss", years:[2023], v:c => c.distance_loss_asr_2023, f:v => fmt(v / 1000, 1) + "%", unit:"share of each country’s people with moderate-to-severe distance vision loss or blindness (adjusted for age, so countries with older populations compare fairly; it is not a count of people)",
       tip:c => `${people(c.distance_loss_n_2023)} people, about 1 in ${c.one_in_x_distance_2023}`, n:c => c.distance_loss_n_2023, who:"people who can’t see clearly at a distance"},
-    glasses:{label:"Just needs glasses", years:[2023], v:c => c.refraction_share_of_distance_pct, f:v => fmt(v) + "%", unit:"share of distance vision loss that is uncorrected refractive error",
+    glasses:{label:"Uncorrected refractive error", years:[2023], v:c => c.refraction_share_of_distance_pct, f:v => fmt(v) + "%", unit:"share of distance vision loss that is uncorrected refractive error",
       tip:c => `${people(c.refraction_distance_n_2023)} people who just need glasses`, n:c => c.refraction_distance_n_2023, who:"people who just need glasses"},
-    gap:{label:"Glasses gap", years:[2023, 2030], v:(c,y) => 100 - erecOf(c, y), f:v => fmt(v) + "%", unit:"adults 50+ who need distance glasses but don’t have working ones",
+    gap:{label:"Without correct glasses", years:[2023, 2030], v:(c,y) => 100 - erecOf(c, y), f:v => fmt(v) + "%", unit:"adults 50+ who need distance glasses but don’t have working ones",
       tip:(c,y) => `${fmt(erecOf(c,y))}% have working glasses${erecRegional(c) ? " (regional estimate)" : ""}`, note:"2030 is projected"},
-    myopia:{label:"Myopia (short-sightedness)", years:[2000, 2020, 2050], v:(c,y) => c.myopia[y], f:v => fmt(v) + "%", unit:"share of people who are short-sighted, by GBD region (regional estimate)",
-      tip:(c,y) => `${fmt(c.myopia[y])}% in ${c.gbd_region}`, n:(c,y) => y === 2000 ? null : c.myopia[y] / 100 * (y === 2050 ? c.population_2050 : c.population_2023),
+    myopia:{label:"Myopia (short-sightedness)", years:[2000, 2010, 2020, 2030, 2040, 2050], v:(c,y) => c.myopia[y], f:v => fmt(v) + "%", unit:"share of people who are short-sighted, by GBD region (regional estimate)",
+      tip:(c,y) => `${fmt(c.myopia[y])}% in ${c.gbd_region}`, n:(c,y) => c.myopia[y] / 100 * popAt(c, y),
       who:"short-sighted people", note:"2050 is projected"}
   };
   const S = {m:"distance", y:2023, focus:DEFAULT_COUNTRY, hover:null, spin:!reduce, flat:matchMedia("(max-width:560px)").matches, dots:false, k:1, rot:[100, -25, 0],
@@ -75,9 +79,16 @@
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fit(); draw(); }
   /* one centre for the globe and its glow, so the shadow always lines up with the sphere; the globe is sized to leave room around it */
   let GCX = 0;
-  function fit(){ GCX = S.flat ? W / 2 : W * .44; const R = (Math.min(W, H) / 2 - 16) * .9;
+  function fit(){
+    /* the globe sits a little left of the middle of the free space, and is as large as that space allows */
+    const cr = canvas.getBoundingClientRect(), lc = document.querySelector(".hero-left"), sp = document.querySelector(".side-panel");
+    const freeL = lc ? lc.getBoundingClientRect().right : cr.left, freeR = sp && sp.offsetParent ? sp.getBoundingClientRect().left : cr.right;
+    const cx = (freeL + freeR) / 2 - 22;
+    GCX = S.flat ? W / 2 : cx - cr.left;
+    let R = Math.min(H / 2 - 10, 2000);
+    if(!S.flat) R = Math.max(120, Math.min(R, freeR - cx - 10, cx - freeL - 10));
     ortho.scale(R * S.k).translate([GCX, H / 2]).rotate(S.rot);
-    const padR = W > 900 ? 300 : 8;   /* the flat map stops short of the control panel */
+    const padR = W > 900 ? 300 : 8;
     flat.fitExtent([[24, 24], [W - padR, H - 24]], {type:"Sphere"}); flat.scale(flat.scale() * S.k); }
   const pool = new Map();
   function pointsFor(f, n){ let pts = pool.get(f); if(!pts){ pts = []; pool.set(f, pts); } if(pts.length >= n) return pts;
@@ -95,13 +106,14 @@
     if(S.flat) ctx.fillStyle = COL.ocean; else { const sg = ctx.createRadialGradient(cx - Rr * .36, cy - Rr * .4, Rr * .05, cx, cy, Rr); sg.addColorStop(0, COL.oceanHi); sg.addColorStop(1, COL.ocean); ctx.fillStyle = sg; }
     ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = COL.edge; ctx.stroke();
     ctx.beginPath(); path(grat); ctx.lineWidth = .6; ctx.strokeStyle = COL.grat; ctx.stroke();
+    const on = dotsOn(), unit = on ? dotUnit() : 0;
     for(const f of features){
       const c = f.data, v = val(c); ctx.globalAlpha = c && !passes(c) ? .22 : 1;
-      ctx.beginPath(); path(f); ctx.fillStyle = dotsOn() ? (c ? COL.quiet : hatch(ctx)) : v == null ? hatch(ctx) : scale(v); ctx.fill();
+      ctx.beginPath(); path(f); ctx.fillStyle = on ? (c ? COL.quiet : hatch(ctx)) : v == null ? hatch(ctx) : scale(v); ctx.fill();
       ctx.lineWidth = .4; ctx.strokeStyle = COL.line; ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if(dotsOn()){ const unit = dotUnit(), pr = proj(), centre = [-S.rot[0], -S.rot[1]], r = Math.max(1.2, Math.min(3, 1.3 * Math.sqrt(S.k)));
+    if(on){ const pr = proj(), centre = [-S.rot[0], -S.rot[1]], r = Math.max(1.2, Math.min(3, 1.3 * Math.sqrt(S.k)));
       ctx.fillStyle = COL.dot; ctx.globalAlpha = .82;
       for(const f of features){ if(!f.data || !passes(f.data)) continue; const cnt = L().n(f.data, S.y); if(cnt == null) continue; const n = Math.round(cnt / unit); if(!n) continue;
         const pts = pointsFor(f, n); for(let i = 0; i < n; i++){ const p = pts[i]; if(!S.flat && d3.geoDistance(p, centre) > Math.PI / 2) continue; const xy = pr(p); if(!xy) continue;
@@ -113,7 +125,7 @@
   if(window.d3 && window.topojson){
     fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(topo => {
       features = topojson.feature(topo, topo.objects.countries).features.filter(f => f.id !== "010"); features.forEach(f => f.data = byM49.get(String(f.id)) || null);
-      $("loading").hidden = true; new ResizeObserver(resize).observe(canvas); resize(); turnTo(byIso.get(S.focus));
+      $("loading").hidden = true; new ResizeObserver(resize).observe(canvas); resize(); turnTo(byIso.get(S.focus)); prewarm();
     }).catch(e => fail("The map could not load (" + e.message + "). It comes from the internet; the questions below still work."));
   } else fail("D3 did not load from its CDN; the questions below still work.");
   let last = null, dragging = false, tweening = false; const spinFrom = performance.now();   /* the globe spins from the moment the page loads */
@@ -122,7 +134,9 @@
     d3.select(canvas).call(d3.drag().on("start", () => dragging = true).on("end", () => dragging = false)
       .on("drag", e => { if(S.flat) return; const s = 75 / ortho.scale(); S.rot[0] += e.dx * s * 2; S.rot[1] = Math.max(-80, Math.min(80, S.rot[1] - e.dy * s * 2)); ortho.rotate(S.rot); draw(); }));
   }
-  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive:false});
+  canvas.addEventListener("wheel", e => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if(S.flat || Math.hypot(x - GCX, y - H / 2) > ortho.scale()) return;   /* outside the globe: leave the wheel to the page */
+    e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive:false});
   function zoomBy(f){ S.k = Math.max(.8, Math.min(6, S.k * f)); fit(); draw(); }
   canvas.addEventListener("keydown", e => { const st = 10 / S.k, m = {ArrowLeft:[st,0], ArrowRight:[-st,0], ArrowUp:[0,-st], ArrowDown:[0,st]};
     if(m[e.key] && !S.flat){ e.preventDefault(); S.rot[0] += m[e.key][0]; S.rot[1] = Math.max(-80, Math.min(80, S.rot[1] + m[e.key][1])); ortho.rotate(S.rot); draw(); }
@@ -147,12 +161,10 @@
   const sorted = [...ALL].sort((a, b) => name(a).localeCompare(name(b)));
   function fillCountryList(){ $("countryList").innerHTML = sorted.filter(passes).map(c => `<option value="${name(c)}"></option>`).join(""); }
   [...new Set(ALL.map(c => c.gbd_super_region))].sort().forEach(r => $("fRegion").insertAdjacentHTML("beforeend", `<option value="${r}">${supShort(r)}</option>`));
-  ["Low income","Lower middle income","Upper middle income","High income"].filter(g => ALL.some(c => c.income_group === g)).forEach(g => $("fIncome").insertAdjacentHTML("beforeend", `<option value="${g}">${g}</option>`));
   $("iCountry").innerHTML = sorted.map(c => `<option value="${c.iso3}">${name(c)}</option>`).join("");
   const find = q => { q = q.trim().toLowerCase(); if(!q) return null; return ALL.find(c => name(c).toLowerCase() === q || c.country.toLowerCase() === q) || ALL.find(c => name(c).toLowerCase().startsWith(q)) || null; };
   $("search").addEventListener("change", e => { const c = find(e.target.value); if(c){ $("searchMsg").textContent = ""; select(c.iso3); } else if(e.target.value.trim()) $("searchMsg").textContent = "No country by that name. Try another spelling."; });
   $("fRegion").addEventListener("change", e => { S.region = e.target.value; fillCountryList(); draw(); });
-  $("fIncome").addEventListener("change", e => { S.income = e.target.value; fillCountryList(); draw(); });
   document.querySelectorAll('input[name="m"]').forEach(i => i.addEventListener("change", () => { S.m = i.value; if(!L().years.includes(S.y)) S.y = S.m === "myopia" ? 2020 : L().years[0]; renderLens(); }));
   $("time").addEventListener("change", e => { if(e.target.name === "y"){ S.y = +e.target.value; renderLens(); } });
   $("dots").addEventListener("click", () => { S.dots = !S.dots; renderLens(); });
@@ -166,21 +178,27 @@
   else $("csGo").addEventListener("click", e => { e.preventDefault(); $("csWhere").textContent = "At the showcase, the Clearsight station is right beside this screen: ask us and we’ll start it for you."; });
   document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("csModal").hidden) closeCS(); });
 
+  /* prepare every country\'s dot positions for every year, a few countries per idle moment */
+  function prewarm(){
+    const jobs = features.filter(f => f.data).map(f => [f, Math.max(1, ...Object.values(LENS).flatMap(m => m.n ? m.years.map(y => Math.round((m.n(f.data, y) || 0) / 1e6)) : []))]);
+    let i = 0; const later = window.requestIdleCallback || (cb => setTimeout(cb, 16));
+    const step = () => { const end = Math.min(jobs.length, i + 10); for(; i < end; i++) pointsFor(jobs[i][0], jobs[i][1]); if(i < jobs.length) later(step); };
+    step();
+  }
   function syncButtons(){
     $("spin").setAttribute("aria-pressed", S.spin && !S.flat); $("spin").textContent = S.spin ? "Pause spin" : "Spin"; $("spin").disabled = S.flat;
     $("flat").setAttribute("aria-pressed", S.flat); $("flat").textContent = S.flat ? "Globe" : "Flat map";
     $("dots").setAttribute("aria-pressed", dotsOn()); $("dots").disabled = !canDots();
-    $("dots").title = canDots() ? "" : S.m === "gap" ? "The glasses gap is a share, not a count of people" : "No population count for 2000";
-    $("dotBadge").hidden = !dotsOn(); if(dotsOn()) $("dotBadge").innerHTML = `<span class="dotkey"></span>1 dot = ${unitText()} ${L().who}`;
+    $("dots").title = canDots() ? "" : S.m === "gap" ? "Without correct glasses is a share, not a count of people" : "No population count for 2000";
     canvas.setAttribute("aria-label", dotsOn() ? `Map with one dot for every ${unitText()} ${L().who}` : `Map of ${L().label.toLowerCase()}: ${L().unit}`);
   }
   function renderLens(){
     buildScale();
-    $("time").innerHTML = `<legend>Year</legend>` + L().years.map(y => `<label><input type="radio" name="y" value="${y}"${y === S.y ? " checked" : ""}><span>${y}${(S.m === "gap" && y === 2030) || (S.m === "myopia" && y === 2050) ? " (projected)" : ""}</span></label>`).join("");
+    $("time").innerHTML = `<legend>Year</legend>` + L().years.map(y => `<label><input type="radio" name="y" value="${y}"${y === S.y ? " checked" : ""}><span>${y}${(S.m === "gap" && y === 2030) ? " (projected)" : (S.m === "myopia" && y === 2000) ? " est." : ""}</span></label>`).join("");
     if(dotsOn()){ const tot = d3.sum(ALL, c => L().n(c, S.y) || 0);
-      $("legend").innerHTML = `<h4>${L().label}, ${S.y}</h4><div class="row"><span class="dotkey"></span>1 dot = ${unitText()} people</div><div class="row">${people(tot)} people in all</div><p class="unit">Dots are placed at random inside each country.</p>`; }
+      $("legend").innerHTML = `<h4>${L().label}, ${S.y}</h4><div class="row"><span class="dotkey"></span>1 dot = ${unitText()} people</div><div class="row">${people(tot)} people in all</div><p class="unit">Dots are placed at random inside each country.${S.m === "myopia" ? " Population for 2000 and 2010 to 2040 is estimated." : ""}</p>`; }
     else{ const br = scale.domain(), cols = scale.range();
-      $("legend").innerHTML = `<h4>${L().label}</h4><p class="unit">${({distance:"Share of people, age-adjusted", glasses:"Share of that loss glasses would fix", gap:"Share of over-50s without working glasses", myopia:"Share of people short-sighted (regional)"})[S.m]}. Darker means a bigger problem.</p>` +
+      $("legend").innerHTML = `<h4>${L().label}</h4><p class="unit">${({distance:"Share of people, age-adjusted", glasses:"Share of that loss glasses would fix", gap:"Share of over-50s without the correct glasses", myopia:"Share of people short-sighted (regional)"})[S.m]}. Darker means a bigger problem.</p>` +
         cols.map((c, i) => { const lo = i ? br[i - 1] : null, hi = i < br.length ? br[i] : null;
           return `<div class="row"><i style="background:${c}"></i>${lo == null ? "under " + L().f(hi) : hi == null ? L().f(lo) + " and over" : L().f(lo) + " to " + L().f(hi)}</div>`; }).join("") +
         `<div class="row"><i class="nd"></i>No data</div>`; }
@@ -197,9 +215,9 @@
     $("card").innerHTML = `<div><h2 id="cardName">${name(c)}</h2><p class="meta">${c.gbd_region}${c.income_group ? " · " + c.income_group.toLowerCase() : ""}</p></div>
       <div class="hero-fig"><strong>1 in ${c.one_in_x_distance_2023}</strong>people can’t see clearly at a distance: ${people(c.distance_loss_n_2023)} in all</div>
       <p class="rank"><b>${fmt(c.distance_loss_asr_2023 / 1000, 1)}%</b> of people, ranking <b>${ordinal(rk)} of ${ranked.length}</b> countries by share (1st = highest)</p>
-      <div class="row"><h3>Just needs glasses</h3><b>${fmt(r)}%</b><p>of distance vision loss here is uncorrected refractive error: ${people(c.refraction_distance_n_2023)} people</p><p class="defn">Refractive errors can often be corrected with appropriately prescribed glasses. This is the share of vision loss that glasses alone would fix.</p><div class="meter"><span style="width:${r}%"></span></div></div>
-      <div class="row"><h3>The glasses gap</h3><b>${fmt(e)}%</b><p>of adults 50+ who need distance glasses have working ones${erecRegional(c) ? " (regional estimate)" : ""}</p><div class="meter meter--gap"><span style="width:${e}%"></span><p class="defn">The gap between people who need glasses for distance and those who have working correction.</p></div></div>
-      <div class="row"><h3>Your generation</h3><b>${people(c.young[2023].n)}</b><p>people aged 5 to 29 with an uncorrected refraction problem; myopia in ${c.gbd_region} heads from ${fmt(c.myopia[2020])}% to ${fmt(c.myopia[2050])}% by 2050</p></div>`;
+      <div class="row"><h3>Uncorrected refractive error</h3><b>${fmt(r)}%</b><p>of distance vision loss here is uncorrected refractive error: ${people(c.refraction_distance_n_2023)} people</p><p class="defn">Refractive errors can often be corrected with appropriately prescribed glasses. This is the share of vision loss that glasses alone would fix.</p><div class="meter"><span style="width:${r}%"></span></div></div>
+      <div class="row"><h3>Without correct glasses</h3><b>${fmt(100 - e)}%</b><p>of adults 50+ who need distance glasses don’t have the correct prescription${erecRegional(c) ? " (regional estimate)" : ""}</p><div class="meter meter--gap"><span style="width:${100 - e}%"></span><p class="defn">The share of people who need distance glasses but don’t have the right prescription.</p></div></div>
+      <div class="row"><h3>Looking ahead</h3><b>${fmt(c.myopia[2050])}%</b><p>of people in ${c.gbd_region} are projected to be short-sighted by 2050, up from ${fmt(c.myopia[2020])}% in 2020.</p></div>`;
   }
 
   /* ================= Chart.js: shared custom tooltip ================= */
@@ -315,22 +333,22 @@
 
     /* 1 · icon array for the highlighted (or first) country */
     const c1 = H || set[0], N1 = name(c1), per100 = 100 / c1.one_in_x_distance_2023, on = Math.max(1, Math.round(per100)), glassesOn = Math.round(on * c1.refraction_share_of_distance_pct / 100), hall = Math.round(per100 * 2);
-    $("ans1").innerHTML = `In ${N1}, about <strong>${fmt(per100, 1)} in every 100 people</strong> can’t see clearly at a distance. In a 200-seat lecture hall, that’s about <strong>${hall} people</strong>.`;
+    $("ans1").innerHTML = `In ${N1}, about <strong>${fmt(per100, 1)} in every 100 people</strong> can’t see clearly at a distance.`;
     $("t1").textContent = `${N1}: 100 people, ${on} of them can’t see clearly at a distance`;
     const person = cls => `<svg viewBox="0 0 20 40" aria-hidden="true"><circle class="p ${cls}" cx="10" cy="7" r="6"/><path class="p ${cls}" d="M2 40V22a8 8 0 0 1 16 0v18z"/></svg>`;
     $("c1").innerHTML = Array.from({length:100}, (_, i) => person(i < glassesOn ? "on g" : i < on ? "on" : "")).join("");
     $("c1").querySelectorAll(".p.on").forEach(p => p.style.fill = COL.othercause); $("c1").querySelectorAll(".p.g").forEach(p => p.style.fill = COL.refr);
-    $("a1").textContent = `Icon array of 100 people in ${N1}. ${on} are filled: ${glassesOn} in dark teal just need glasses, ${on - glassesOn} in light teal have another cause; the other ${100 - on} can see clearly at a distance.`;
-    $("k1").innerHTML = `<span><i style="background:${COL.refr}"></i>Just needs glasses (${glassesOn})</span><span><i style="background:${COL.othercause}"></i>Another cause (${on - glassesOn})</span><span><i style="background:${tok("--rule-2")}"></i>Sees clearly (${100 - on})</span>`;
+    $("a1").textContent = `Icon array of 100 people in ${N1}. ${on} are filled: ${glassesOn} in dark teal have uncorrected refractive error, ${on - glassesOn} in light teal have another cause; the other ${100 - on} can see clearly at a distance.`;
+    $("k1").innerHTML = `<span><i style="background:${COL.refr}"></i>Uncorrected refractive error (${glassesOn})</span><span><i style="background:${COL.othercause}"></i>Another cause (${on - glassesOn})</span><span><i style="background:${tok("--rule-2")}"></i>Sees clearly (${100 - on})</span>`;
 
     /* 2 · causes: one stacked bar per country in view, plus the world */
     const share = list => d3.sum(list, x => x.refraction_distance_n_2023) / d3.sum(list, x => x.distance_loss_n_2023) * 100;
     const rows2 = [...set.map(x => [name(x), share([x]), x.refraction_distance_n_2023, x]), ["World", share(ALL), TW.refraction_distance_n, null]];
     const full2 = rows2.map(r => !H || r[3] === H || !r[3]);
     $("ans2").innerHTML = `<strong>${fmt(share([c]))}%</strong> of distance vision loss in ${N} is uncorrected refractive error: the eye focuses light in slightly the wrong place, and glasses fix it. Worldwide it’s <strong>${fmt(share(ALL))}%</strong>.`;
-    $("t2").textContent = `${H ? N + ": " + fmt(share([c])) + "%" : fmt(share(ALL)) + "% worldwide"} of distance vision loss just needs glasses`;
+    $("t2").textContent = `${H ? N + ": " + fmt(share([c])) + "%" : fmt(share(ALL)) + "% worldwide"} of distance vision loss is uncorrected refractive error`;
     mk("c2", {type:"bar", data:{labels:rows2.map(r => wrap(r[0])), datasets:[
-        {label:"Just needs glasses", data:rows2.map(r => +r[1].toFixed(1)), backgroundColor:rows2.map((r, i) => full2[i] ? COL.refr : "rgba(10,92,100,.30)"), labelColors:rows2.map((r, i) => full2[i] ? "#ffffff" : COL.ink), borderWidth:0, barThickness:small() ? 22 : 26},
+        {label:"Uncorrected refractive error", data:rows2.map(r => +r[1].toFixed(1)), backgroundColor:rows2.map((r, i) => full2[i] ? COL.refr : "rgba(10,92,100,.30)"), labelColors:rows2.map((r, i) => full2[i] ? "#ffffff" : COL.ink), borderWidth:0, barThickness:small() ? 22 : 26},
         {label:"Other causes (cataract, glaucoma and more)", data:rows2.map(r => +(100 - r[1]).toFixed(1)), backgroundColor:rows2.map((r, i) => full2[i] ? COL.other : "rgba(201,214,217,.45)"), borderWidth:0, barThickness:small() ? 22 : 26}]},
       options:{indexAxis:"y", plugins:{legend:{position:"bottom", labels:{color:COL.ink, boxWidth:12}}, endLabels:{on:"stack"},
         tooltip:customTip("tip2", p => ({dim:"Causes of distance vision loss", name:rows2[p.dataIndex][0], value:`${fmt(p.raw)}% ${p.datasetIndex === 0 ? "uncorrected refractive error" : "other causes"}`,
@@ -343,8 +361,8 @@
     /* 3 · access: glasses gap for each country in view, 2023 and projected 2030 */
     const rows3 = [...set.map(x => [name(x), erecOf(x, 2023), erecOf(x, 2030), erecRegional(x), x]), ["World (age-standardized)", EREC.Global[0], null, false, null]];
     const e23 = erecOf(c, 2023);
-    $("ans3").innerHTML = `Only <strong>${fmt(e23)}%</strong> of adults over 50 in ${N} who need distance glasses have ones that work, so <strong>${fmt(100 - e23)} in 100</strong> don’t. Many have simply never been tested.`;
-    $("t3").textContent = H ? `${e23 < 80 ? "Only " : ""}${fmt(e23)}% of over-50s in ${N} who need glasses have working ones` : "Over-50s with working distance glasses, countries in view";
+    $("ans3").innerHTML = `Of adults over 50 in ${N} who need distance glasses, <strong>${fmt(100 - e23)} in every 100</strong> don’t have glasses with the correct prescription. The data shows where this happens, not why. Reasons reported in research include cost, not knowing they need glasses, and no eye service nearby.`;
+    $("t3").textContent = H ? `${fmt(100 - e23)}% of over-50s in ${N} who need glasses don’t have the correct prescription` : "Share with the correct glasses (%), countries in view";
     mk("c3", {type:"bar", data:{labels:rows3.map(r => wrap(r[0])), datasets:[
         {label:"2023", data:rows3.map(r => r[1]), backgroundColor:rows3.map(r => r[4] ? tone(r[4], COL.context) : COL.world), borderWidth:0, borderRadius:2, barThickness:14},
         {label:"2030 (projected)", data:rows3.map(r => r[2]), backgroundColor:rows3.map(r => !H || r[4] === H ? COL.region : "rgba(12,115,124,.25)"), borderWidth:0, borderRadius:2, barThickness:14}]},
@@ -446,13 +464,14 @@
     const women = ALL.filter(x => x.vision_loss_asr_2023_female != null && x.vision_loss_asr_2023_female > x.vision_loss_asr_2023_male).length;
     const loGap = 100 - med("Low income", x => erecOf(x, 2023)), hiGap = 100 - med("High income", x => erecOf(x, 2023)), school = d3.sum(VA, x => x.school_years_lost_per_year_ure);
     const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    const cnt50 = c.distance_loss_n_2023 * (1 + (c.vision_loss_change_pct ?? 0) / 100), one2050 = Math.round(c.population_2050 / cnt50);
     const cards = [
       ["Learning", icon('<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c3 2 7 2 10 0V9"/>'), `${people(school)} years`, "of schooling lost every year in 20 countries, by children who can’t see the board clearly. A pair of glasses gives that learning back.", "IAPB Vision Atlas (Dhakhwa et al., 2024)"],
-      ["Work and money", icon('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>'), "$244 billion", "a year in lost productivity worldwide from uncorrected myopia and the eye damage it can lead to (2015). People who can’t see clearly earn and produce less.", "Naidoo et al. (2019), via Ostrow & Kirkeby (2025)"],
-      ["Health later in life", icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), "+67% risk", "for every extra dioptre of myopia, the risk of myopic maculopathy, a leading cause of blindness in people with myopia, rises by 67%. Slowing myopia by one dioptre cuts it by 40%, which is why finding it early matters.", "Bullimore & Brennan (2019), via Ostrow & Kirkeby (2025)"],
-      ["Fairness", icon('<path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>'), `${women} of 204`, `countries where women have higher rates of vision loss than men. Over-50s who need glasses go without in ${fmt(loGap)}% of cases in a typical low-income country, against ${fmt(hiGap)}% in a high-income one.`, "GBD 2023 (IHME, 2024); Bourne et al. (2025)"],
+      ["Work and money", icon('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>'), "$244 billion", "of lost work and productivity worldwide in 2015, mostly from short-sightedness that was never corrected. People who can’t see clearly earn and produce less.", "Naidoo et al. (2019), via Ostrow & Kirkeby (2025)"],
+      ["Health later in life", icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), "+67% risk", "higher risk of serious damage to the centre of the retina for each extra dioptre (a unit of lens strength) of short-sightedness. Slowing short-sightedness by one dioptre cuts that risk by 40%, so catching it early matters.", "Bullimore & Brennan (2019), via Ostrow & Kirkeby (2025)"],
+      ["Fairness", icon('<path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>'), `${women} of 204`, `countries where women have higher rates of vision loss than men. In a typical low-income country, ${fmt(loGap)}% of over-50s who need glasses don’t have the correct prescription; in a high-income country, ${fmt(hiGap)}%.`, "GBD 2023 (IHME, 2024); Bourne et al. (2025)"],
       ["The cheapest fix in health", icon('<circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/><path d="M11 14h2M3 14l-1-4M21 14l1-4"/>'), "$14.3 billion", "would clear the backlog of about 1 billion people with vision impairment from short- or long-sightedness and cataract: roughly $14 a person, for a fix that lasts years.", "World Health Organization (2019)"],
-      ["It’s here too", icon('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'), `1 in ${c.one_in_x_distance_2023}`, `people in ${name(c)} can’t see clearly at a distance, and myopia in ${c.gbd_region} heads from ${fmt(c.myopia[2020])}% to ${fmt(c.myopia[2050])}% by 2050. In rich countries, nearly half of it is people who just need glasses.`, "GBD 2023 (IHME, 2024); Holden et al. (2016)"]];
+      ["It’s here too", icon('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'), `1 in ${c.one_in_x_distance_2023} in 2023`, `people in ${name(c)} can’t see clearly at a distance. Projected for 2050: <b>1 in ${isFinite(one2050) ? one2050 : "–"}</b>, if rates stay the same. Across rich countries, nearly half of it is people who just need glasses.`, "GBD 2023 (IHME, 2024); Holden et al. (2016)"]];
     $("whyGrid").innerHTML = cards.map(([k, ic, big, txt, src]) => `<article class="whycard">${ic}<p class="wk">${k}</p><p class="wbig">${big}</p><p>${txt}</p><p class="wsrc">Source: ${src}</p></article>`).join("");
     /* the cost to work, Vision Atlas countries */
     const P = ALL.filter(x => x.productivity_loss_total_musd != null).sort((a, b) => b.productivity_loss_total_musd - a.productivity_loss_total_musd), tot = d3.sum(P, x => x.productivity_loss_total_musd);
@@ -469,8 +488,8 @@
   const DIMS = [
     {key:"burden", label:"Burden", desc:"Share of people with distance vision loss", v:x => x.distance_loss_asr_2023, f:v => fmt(v / 1000, 1) + "% of people"},
     {key:"myopia", label:"Refractive error & myopia", desc:"Myopia projected for 2050 (regional)", v:x => x.myopia[2050], f:v => fmt(v) + "% short-sighted by 2050"},
-    {key:"causes", label:"Causes", desc:"Share of distance loss that just needs glasses", v:x => x.refraction_share_of_distance_pct, f:v => fmt(v) + "% just needs glasses"},
-    {key:"access", label:"Access", desc:"Over-50s without working glasses", v:x => 100 - erecOf(x, 2023), f:v => fmt(v) + "% without working glasses"},
+    {key:"causes", label:"Causes", desc:"Share of distance loss that is uncorrected refractive error", v:x => x.refraction_share_of_distance_pct, f:v => fmt(v) + "% uncorrected refractive error"},
+    {key:"access", label:"Access", desc:"Over-50s without the correct glasses", v:x => 100 - erecOf(x, 2023), f:v => fmt(v) + "% without the correct glasses"},
     {key:"pop", label:"Population & ageing", desc:"Growth in vision loss to 2050", v:x => x.vision_loss_change_pct, f:v => (v >= 0 ? "+" : "") + fmt(v) + "% by 2050"},
     {key:"life", label:"Lifestyle", desc:"People online (screen time, indoor life)", v:x => x.internet_pct, f:v => fmt(v) + "% online"}];
   const DCOL = ["#0072B2", "#56B4E9", "#009E73", "#E69F00", "#CC79A7", "#7f8c8d"];   /* Okabe–Ito, colour-blind safe */
@@ -510,22 +529,21 @@
 
   /* ================= Milestone 8: Vision Need Scorecard ================= */
   const DEFAULT_W = [5, 5, 5, 5, 5, 5]; S.w = DEFAULT_W.slice(); S.scope = "all";   /* every factor starts equal; visitors change the weights to see what happens */
-  const WHATIF = ["current distance-vision burden", "refractive error and future myopia", "glasses-correctable vision loss", "lack of access to working glasses", "future growth and ageing", "this exploratory lifestyle indicator"];
+  /* what each dimension means, in plain words, shown under its slider */
+  const MEANING = ["Share of people who can’t see clearly at a distance, age-adjusted, 2023.", "Share of people projected to be short-sighted by 2050. Regional estimate.", "Share of that vision loss which glasses alone would correct.", "Share of over-50s who need glasses but don’t have the correct prescription.", "How much vision loss is projected to grow from 2023 to 2050, as populations grow and age.", "Share of people online. A rough stand-in for screen time and indoor life."];
   $("sliders").innerHTML = DIMS.map((d, i) => `<div class="slider"><label for="w${i}"><i style="background:${DCOL[i]}"></i>${d.label}</label><output id="wo${i}" for="w${i}">${S.w[i]}</output>
-    <input type="range" id="w${i}" min="0" max="10" step="1" value="${S.w[i]}" aria-describedby="wd${i}"><small class="whatif">What if ${WHATIF[i]} has more influence?</small><span class="vh" id="wd${i}">${d.desc}</span></div>`).join("");
+    <input type="range" id="w${i}" min="0" max="10" step="1" value="${S.w[i]}" aria-describedby="wd${i}"><small class="whatif" id="wd${i}">${MEANING[i]}</small></div>`).join("");
   DIMS.forEach((d, i) => $("w" + i).addEventListener("input", e => { S.w[i] = +e.target.value; $("wo" + i).textContent = S.w[i]; drawScore(); rankUpdated(i); }));
   $("wReset").addEventListener("click", () => { S.w = DEFAULT_W.slice(); DIMS.forEach((d, i) => { $("w" + i).value = S.w[i]; $("wo" + i).textContent = S.w[i]; }); drawScore(); rankUpdated(-1); });
   document.querySelectorAll('input[name="scope"]').forEach(r => r.addEventListener("change", () => { S.scope = r.value; drawScore(); }));
   /* After a weight changes: say so in words, and flash the top-three cards whose place changed */
   let prevTop = [], lastChanged = [];
   function rankUpdated(i){
-    const note = $("rankNote"), items = [...document.querySelectorAll("#reco .reco-list li")];
-    const topName = items[0] ? items[0].querySelector("b").textContent.replace(/^1\.\s*/, "") : "";
-    const moved = items.filter((li, k) => lastChanged[k]);
+    const note = $("rankNote"); if(!note) return;
+    const topName = prevTop[0] ? name(byIso.get(prevTop[0])) : "";
     note.textContent = i < 0 ? "Ranking reset to the default weights."
-      : `Ranking updated. ${DIMS[i].label} now has ${S.w[i]} of 10 influence.${moved.length && topName ? ` ${topName} is now first.` : ""}`;
+      : `Ranking updated. ${DIMS[i].label} now has ${S.w[i]} of 10 influence.${lastChanged[0] && topName ? ` ${topName} is now first.` : ""}`;
     note.hidden = false;
-    moved.forEach(li => { li.classList.remove("moved"); void li.offsetWidth; li.classList.add("moved"); });
   }
 
   function drawScore(){
@@ -533,35 +551,26 @@
     $("wbar").innerHTML = share.map((s, i) => s ? `<span style="width:${s}%;background:${DCOL[i]}" title="${DIMS[i].label}: ${fmt(s)}%"></span>` : "").join("");
     $("wlegend").innerHTML = DIMS.map((d, i) => `<span><b>${fmt(share[i])}%</b> ${d.label}</span>`).join("");
     $("wbar").setAttribute("aria-label", "Weights: " + DIMS.map((d, i) => `${d.label} ${fmt(share[i])}%`).join(", "));
-    if(!W){ $("reco").innerHTML = `<p class="rk">Your result</p><p class="rbig">Move at least one slider above 0.</p>`; return; }
+    if(!W) return;
     const pool = S.scope === "set" ? setCountries() : ALL;
     const scored = pool.map(x => ({x, parts:DIMS.map((d, i) => S.w[i] * pct(x, d.key) / W)})).map(o => (o.score = d3.sum(o.parts), o)).sort((a, b) => b.score - a.score);
     const H = HLc(), c = byIso.get(S.focus), mine = scored.findIndex(o => o.x === c);
     const top3 = scored.slice(0, 3);
     lastChanged = top3.map((o, k) => prevTop[k] !== o.x.iso3); prevTop = top3.map(o => o.x.iso3);
-    const mine2 = DIMS.map((d, i) => [i, S.w[i]]).filter(([i, w]) => w > 0).sort((p, q) => q[1] - p[1]);
-    const heavy = mine2.slice(0, 2).map(([i]) => DIMS[i].label.toLowerCase());
-    const why = o => { const byAdd = DIMS.map((d, i) => [i, o.parts[i]]).sort((p, q) => q[1] - p[1]), i1 = byAdd[0][0], p1 = pct(o.x, DIMS[i1].key);
-      const lead = heavy.length > 1 ? `Your two heaviest dimensions are ${heavy[0]} and ${heavy[1]}.` : `Your heaviest dimension is ${heavy[0]}.`;
-      return `${lead} ${name(o.x)} adds most through ${DIMS[i1].label.toLowerCase()}, ${p1 >= 50 ? `in the top ${fmt(Math.max(1, 100 - p1))}%` : `at the ${ordinal(Math.round(p1))} percentile`} for it (${DIMS[i1].f(DIMS[i1].v(o.x) ?? 0)}).`; };
-    $("reco").innerHTML = `<p class="rk">Top three for your weights</p>
-      <ol class="reco-list">${top3.map((o, k) => `<li><div class="rrow"><b>${k + 1}. ${name(o.x)}</b><span>${fmt(o.score, 0)} of 100</span></div>
-        <div class="match" role="img" aria-label="Match ${fmt(o.score, 0)} out of 100"><i style="width:${o.score.toFixed(1)}%"></i></div>
-        <div class="contrib" aria-label="Biggest contributions to this score">${DIMS.map((d, i) => [d, o.parts[i]]).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([d, v]) => `<span><i style="background:${DCOL[DIMS.indexOf(d)]}"></i>${d.label} +${fmt(v, 0)}</span>`).join("")}</div>
-        <p class="rwhy">${why(o)}</p></li>`).join("")}</ol>
-      ${mine >= 0 ? `<p class="rme">${name(c)} ranks <b>${ordinal(mine + 1)} of ${scored.length}</b>, with a score of ${fmt(scored[mine].score)}.</p>` : `<p class="rme">${name(c)} isn’t in the countries being ranked.</p>`}<p class="rlimit">This is an exploratory ranking for the weights you chose. It is not a clinical or funding recommendation.</p>`;
-    let rows = scored.slice(0, 15); const withMine = mine >= 15 ? [...rows, scored[mine]] : rows;
+    const allMode = S.scope !== "set";
+    let rows = allMode ? scored : scored.slice(0, 15); const withMine = (!allMode && mine >= 15) ? [...rows, scored[mine]] : rows;
+    $("boxS").style.height = (withMine.length * (allMode ? 17 : 26) + 90) + "px";
     const labels = withMine.map(o => `${scored.indexOf(o) + 1}. ${name(o.x)}`);
-    $("tS").textContent = `${S.scope === "set" ? "Countries in view" : "Top 15 of 204 countries"}, ranked by Vision Need Score${mine >= 15 ? ` (${name(c)} added at the bottom)` : ""}`;
-    mk("cS", {type:"bar", data:{labels, datasets:DIMS.map((d, i) => ({label:d.label, data:withMine.map(o => +o.parts[i].toFixed(2)), backgroundColor:withMine.map(o => H && o.x !== H ? DCOL[i] + "b3" : DCOL[i]), borderWidth:0, barThickness:small() ? 16 : 20}))},
+    $("tS").textContent = `${allMode ? "All 204 countries" : "Countries in view"}, ranked by need score (out of 100)${!allMode && mine >= 15 ? ` (${name(c)} added at the bottom)` : ""}`;
+    mk("cS", {type:"bar", data:{labels, datasets:DIMS.map((d, i) => ({label:d.label, data:withMine.map(o => +o.parts[i].toFixed(2)), backgroundColor:withMine.map(o => H && o.x !== H ? DCOL[i] + "b3" : DCOL[i]), borderWidth:0, barThickness:allMode ? 11 : (small() ? 16 : 20)}))},
       options:{indexAxis:"y", layout:{padding:{right:56}}, plugins:{legend:{position:"bottom", labels:{color:COL.ink, boxWidth:12}},
         endLabels:{on:"total"},
         tooltip:customTip("tipS", p => { const o = withMine[p.dataIndex], d = DIMS[p.datasetIndex]; return {dim:d.label + " · contribution", name:labels[p.dataIndex], value:`adds ${fmt(p.raw, 1)} of ${fmt(o.score, 1)} points`,
           note:`Need score ${fmt(pct(o.x, d.key))} × weight ${fmt(share[p.datasetIndex])}%.`, src:"Scoring method: percentiles among 204 countries, weighted average"}; })},
-        scales:{x:{stacked:true, min:0, max:100, grid:{color:COL.grid}, ticks:{...xTicks()}, title:ax("Vision Need Score (0 to 100)")},
+        scales:{x:{stacked:true, min:0, max:100, grid:{color:COL.grid}, ticks:{...xTicks()}, title:ax("Need score (0 to 100)")},
                 y:{stacked:true, grid:{display:false}, ticks:{color:COL.ink, autoSkip:false, font:ctx => ({weight: labels[ctx.index] && c && labels[ctx.index].endsWith(name(c)) ? "700" : "400", size:small() ? 12.5 : 14})}}}}});
     $("cS").parentElement.style.height = Math.max(320, 110 + withMine.length * 30) + "px";
-    $("aS").textContent = `Stacked bar chart of Vision Need Scores. Each bar is split into the six dimensions’ contributions, so you can see why a country ranks where it does. ${withMine.slice(0, 5).map((o, k) => `${labels[k]} ${fmt(o.score)}`).join("; ")}.`;
+    $("aS").textContent = `Stacked bar chart of need scores. Each bar is split into the six dimensions’ contributions, so you can see why a country ranks where it does. ${withMine.slice(0, 5).map((o, k) => `${labels[k]} ${fmt(o.score)}`).join("; ")}.`;
   }
 
   /* Tooltip evidence: open this page with #evidence and one tooltip stays open on every chart, ready for screenshots. */
