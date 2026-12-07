@@ -612,10 +612,74 @@ html[data-theme="dark"] .globe-bottom .lens{background:rgba(15,32,41,.92)}
 .vb-cols .vb-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 @media (max-width:900px){.vb-cols{grid-template-columns:minmax(0,1fr)}}
 
+/* ================= responsive: phones, tablets, laptops and large monitors ================= */
+/* nothing may be wider than the screen; long text wraps instead */
+*,*::before,*::after{box-sizing:border-box}
+img,svg,canvas,video{max-width:100%}
+.hero,.hero-left,.hero-globe,.globe-stage,.card,.card *,.controls,.viewbar,.viewbar *,.side-panel,.side-panel *{min-width:0}
+.card,.card *,.reco,.reco *,.whycard,.whycard *,.finding,.finding *{overflow-wrap:anywhere}
+
+/* top bar: the links wrap onto a second row before anything can be pushed off the screen */
+@media (max-width:1180px){
+  .nav{height:auto;flex-wrap:wrap;row-gap:var(--s2);padding-top:var(--s2);padding-bottom:var(--s2)}
+  .nav nav{order:3;width:100%;margin-left:0;overflow-x:auto;padding-bottom:var(--s1)}
+  .nav .theme-toggle{margin-left:auto;flex:0 0 auto}
+}
+
+/* tablets and phones: one column, the globe follows the text */
+@media (max-width:1100px){
+  .hero{grid-template-columns:minmax(0,1fr);padding:var(--s4)}
+  .hero-left,.hero-globe{width:100%}
+  .card .row{grid-template-columns:minmax(0,1fr)}
+  .card .hero-fig strong{font-size:clamp(28px,8vw,40px)}
+  .globe-stage{height:auto;min-height:0}
+  .hero-globe{height:auto;min-height:0;position:static}
+  .side-panel{position:static;width:100%;overflow:visible}
+  .viewbar{position:static}
+}
+
+/* phones only */
+@media (max-width:600px){
+  .nav{padding-left:var(--s3);padding-right:var(--s3)}
+  .hero{padding:var(--s3)}
+  .card{padding:var(--s4)}
+  h1{font-size:clamp(26px,8vw,34px)}
+  .sc-controls .controls,.sc-top .reco{padding:var(--s3)}
+  .findings,.whygrid,.qgrid,.egrid,.cmpgrid,.scgrid{grid-template-columns:minmax(0,1fr)}
+  .chart-scroll{max-height:none}
+}
+
+/* tablets in portrait and small laptops: two columns where the content allows */
+@media (min-width:601px) and (max-width:1024px){
+  .findings,.whygrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* large monitors: keep the reading width comfortable */
+@media (min-width:1800px){
+  .wrap,.nav,.hero,main{max-width:1800px;margin-left:auto;margin-right:auto}
+  html{font-size:17px}
+}
+/* the burden heatmap is a wide grid: on small screens it scrolls inside its own box, not the page */
+.heat{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.heat svg{max-width:none}
+@media (max-width:1180px){.nav{padding-left:var(--s4);padding-right:var(--s4)}}
+/* the links and the theme button wrap onto more rows, instead of scrolling sideways out of reach */
+@media (max-width:1180px){.nav nav{flex-wrap:wrap;overflow:visible;row-gap:var(--s1);justify-content:flex-start;align-items:center}}
+
+/* the globe box is square on tablets and phones, so the globe is never squashed */
+@media (max-width:1100px){
+  .globe-stage{height:auto!important;width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+  .globe-stage .globe-box{position:relative!important;inset:auto;width:100%;max-width:640px;height:auto!important;aspect-ratio:1 / 1;margin:0 auto}
+  #globe{position:absolute;inset:0;width:100%;height:100%}
+}
+/* phones show the flat map by default, which is wider than tall: give it a wider box so it fills the space */
+@media (max-width:600px){
+  .globe-stage .globe-box{aspect-ratio:1.5 / 1}
+}
 
 /* year buttons: two per row; "2030 (projected)" fits on one line */
 .yearbox .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
-.yearbox label span{white-space:nowrap;font-size:11px;padding:5px 2px;min-height:36px;height:auto;display:block}
+.yearbox label span{white-space:nowrap;font-size:13px;padding:5px 2px;min-height:36px;height:auto;display:block}
 
 /* colour-the-globe buttons: all the same size, text centred */
 .side-panel .seg#measure{grid-template-columns:repeat(2,minmax(0,1fr))}

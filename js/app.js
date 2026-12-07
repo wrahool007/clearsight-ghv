@@ -83,10 +83,13 @@
     /* the globe sits a little left of the middle of the free space, and is as large as that space allows */
     const cr = canvas.getBoundingClientRect(), lc = document.querySelector(".hero-left"), sp = document.querySelector(".side-panel");
     const freeL = lc ? lc.getBoundingClientRect().right : cr.left, freeR = sp && sp.offsetParent ? sp.getBoundingClientRect().left : cr.right;
-    const cx = (freeL + freeR) / 2 - 22;
-    GCX = S.flat ? W / 2 : cx - cr.left;
-    let R = Math.min(H / 2 - 10, 2000);
-    if(!S.flat) R = Math.max(120, Math.min(R, freeR - cx - 10, cx - freeL - 10));
+    /* on tablets and phones the panels stack, so the globe is centred and as large as its box allows */
+    const stacked = innerWidth <= 1100;
+    const cx = stacked ? cr.width / 2 : (freeL + freeR) / 2 - 22;
+    GCX = S.flat ? W / 2 : cx - (stacked ? 0 : cr.left);
+    let R = Math.min(H / 2 - 10, W / 2 - 10, 2000);
+    if(!S.flat && !stacked) R = Math.max(120, Math.min(R, freeR - cx - 10, cx - freeL - 10));
+    if(!S.flat && stacked) R = Math.max(120, R);
     ortho.scale(R * S.k).translate([GCX, H / 2]).rotate(S.rot);
     const padR = W > 900 ? 300 : 8;
     flat.fitExtent([[24, 24], [W - padR, H - 24]], {type:"Sphere"}); flat.scale(flat.scale() * S.k); }
@@ -97,7 +100,7 @@
     while(pts.length < n) pts.push(d3.geoCentroid(f)); return pts; }
   const dotUnit = () => d3.sum(ALL, c => L().n(c, S.y) || 0) >= 1e8 ? 1e6 : 1e5, unitText = () => dotUnit() === 1e6 ? "1 million" : "100,000";
   function draw(){
-    if(!W || !features.length) return;
+    if(!W || !H || H < 40 || !features.length) return;   /* wait until the globe box has its real size */
     path.projection(proj()); ctx.clearRect(0, 0, W, H);
     const Rr = ortho.scale(), cx = GCX, cy = H / 2;
     if(!S.flat){ const gr = Math.min(Rr * 1.12, H / 2 - 1, W / 2 - 1); const gl = ctx.createRadialGradient(cx, cy, Rr * .94, cx, cy, gr); gl.addColorStop(0, COL.glow); gl.addColorStop(1, "rgba(0,0,0,0)");
