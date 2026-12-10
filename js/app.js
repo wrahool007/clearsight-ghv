@@ -34,7 +34,7 @@
   const erecOf = (c, y) => y === 2030 ? (c.erec_2030_both ?? EREC[c.gbd_super_region][0]) : (c.erec_2023_both ?? c.erec_2023_super_both);
   const erecRegional = c => c.erec_2023_both == null;
   const buildCOL = () => ({ocean:tok("--ocean"), edge:tok("--ocean-edge"), grat:tok("--grat"), nodata:tok("--nodata"), nodata2:tok("--nodata-2"), line:tok("--land-line"), select:tok("--select"),
-    quiet:tok("--land-quiet"), dot:tok("--dot"), ink:tok("--ink"), ink2:tok("--ink-2"), grid:tok("--chart-grid"), refr:tok("--c-refraction"), other:tok("--c-other"), othercause:tok("--c-othercause"), gap:tok("--c-gap"),
+    quiet:tok("--land-quiet"), dot:tok("--dot"), dotNow:tok("--dot-now"), dotProj:tok("--dot-proj"), ink:tok("--ink"), ink2:tok("--ink-2"), grid:tok("--chart-grid"), refr:tok("--c-refraction"), other:tok("--c-other"), othercause:tok("--c-othercause"), gap:tok("--c-gap"),
     country:tok("--c-country"), region:tok("--c-region"), world:tok("--c-world"), context:tok("--c-context"), accent:tok("--accent"), deep:tok("--accent-deep"), oceanHi:tok("--ocean-hi"), glow:tok("--glow")});
   let COL = buildCOL();
   const buildRAMP = () => [1,2,3,4,5].map(i => tok("--d" + i));
@@ -117,9 +117,13 @@
     }
     ctx.globalAlpha = 1;
     if(on){ const pr = proj(), centre = [-S.rot[0], -S.rot[1]], r = Math.max(1.2, Math.min(3, 1.3 * Math.sqrt(S.k)));
+      const myo = S.m === "myopia";
       ctx.fillStyle = COL.dot; ctx.globalAlpha = .82;
       for(const f of features){ if(!f.data || !passes(f.data)) continue; const cnt = L().n(f.data, S.y); if(cnt == null) continue; const n = Math.round(cnt / unit); if(!n) continue;
+        const n00 = myo ? Math.min(n, Math.round((L().n(f.data, 2000) || 0) / unit)) : n;   /* people already counted in 2000: teal */
+        const n20 = myo ? Math.max(n00, Math.min(n, Math.round((L().n(f.data, 2020) || 0) / unit))) : n;   /* added 2000 to 2020: 2020 colour from 2020 onwards */
         const pts = pointsFor(f, n); for(let i = 0; i < n; i++){ const p = pts[i]; if(!S.flat && d3.geoDistance(p, centre) > Math.PI / 2) continue; const xy = pr(p); if(!xy) continue;
+          ctx.fillStyle = !myo || i < n20 ? COL.dot : (S.y >= 2030 ? COL.dotProj : COL.dot);   /* base colour up to 2020; dots added after 2020 are dark red from 2030 */
           ctx.beginPath(); ctx.arc(xy[0], xy[1], r, 0, 2 * Math.PI); ctx.fill(); } }
       ctx.globalAlpha = 1; }
     for(const [iso, w, colr] of [[S.hover, 1.5, COL.ink2], [S.focus, 2.5, COL.select]]){ const f = iso && features.find(x => x.data && x.data.iso3 === iso); if(!f) continue;
@@ -199,7 +203,7 @@
     buildScale();
     $("time").innerHTML = `<legend>Year</legend>` + L().years.map(y => `<label><input type="radio" name="y" value="${y}"${y === S.y ? " checked" : ""}><span>${y}${(S.m === "gap" && y === 2030) ? " (projected)" : (S.m === "myopia" && y === 2000) ? " est." : ""}</span></label>`).join("");
     if(dotsOn()){ const tot = d3.sum(ALL, c => L().n(c, S.y) || 0);
-      $("legend").innerHTML = `<h4>${L().label}, ${S.y}</h4><div class="row"><span class="dotkey"></span>1 dot = ${unitText()} people</div><div class="row">${people(tot)} people in all</div><p class="unit">Dots are placed at random inside each country.${S.m === "myopia" ? " Population for 2000 and 2010 to 2040 is estimated." : ""}</p>`; }
+      $("legend").innerHTML = `<h4>${L().label}, ${S.y}</h4><div class="row"><span class="dotkey"></span>1 dot = ${unitText()} people</div>${S.m === "myopia" && S.y >= 2030 ? `<div class="row"><span class="dotkey" style="background:var(--dot-proj)"></span>Added 2020 to ${S.y} (projected)</div>` : ""}<div class="row">${people(tot)} people in all</div><p class="unit">Dots are placed at random inside each country.${S.m === "myopia" ? " Population for 2000 and 2010 to 2040 is estimated." : ""}</p>`; }
     else{ const br = scale.domain(), cols = scale.range();
       $("legend").innerHTML = `<h4>${L().label}</h4><p class="unit">${({distance:"Share of people, age-adjusted", glasses:"Share of that loss glasses would fix", gap:"Share of over-50s without the correct glasses", myopia:"Share of people short-sighted (regional)"})[S.m]}. Darker means a bigger problem.</p>` +
         cols.map((c, i) => { const lo = i ? br[i - 1] : null, hi = i < br.length ? br[i] : null;
@@ -279,7 +283,7 @@
   const inSet = c => S.set.includes(c.iso3);
   const setCountries = () => S.set.map(i => byIso.get(i)).filter(Boolean);
   const HLc = () => S.hl ? byIso.get(S.focus) : null;                     /* the highlighted country, or none */
-  const DIMQ = [["Burden","q1"],["Causes","q2"],["Access","q3"],["Refractive error & myopia","q4"],["Lifestyle","q5"],["Population & ageing","q6"],["Impact","q7"]];
+  const DIMQ = [["Burden","q1"],["Causes","q2"],["Prescribed glasses","q3"],["Refractive error & myopia","q4"],["Lifestyle","q5"],["Population & ageing","q6"],["Impact","q7"]];
   function drawSetBar(){
     const f = S.focus;
     $("setTags").innerHTML = setCountries().map(c => `<span class="tag${c.iso3 === f && S.hl ? " focus" : ""}">${name(c)}<button type="button" data-rm="${c.iso3}" aria-label="Remove ${name(c)}">×</button></span>`).join("");
@@ -364,13 +368,13 @@
     /* 3 · access: glasses gap for each country in view, 2023 and projected 2030 */
     const rows3 = [...set.map(x => [name(x), erecOf(x, 2023), erecOf(x, 2030), erecRegional(x), x]), ["World (age-standardized)", EREC.Global[0], null, false, null]];
     const e23 = erecOf(c, 2023);
-    $("ans3").innerHTML = `Of adults over 50 in ${N} who need distance glasses, <strong>${fmt(100 - e23)} in every 100</strong> don’t have glasses with the correct prescription. The data shows where this happens, not why. Reasons reported in research include cost, not knowing they need glasses, and no eye service nearby.`;
+    $("ans3").innerHTML = `Of adults over 50 in ${N} who need distance glasses, <strong>${fmt(100 - e23)} in every 100</strong> don’t have glasses with the correct prescription.`;
     $("t3").textContent = H ? `${fmt(100 - e23)}% of over-50s in ${N} who need glasses don’t have the correct prescription` : "Share with the correct glasses (%), countries in view";
     mk("c3", {type:"bar", data:{labels:rows3.map(r => wrap(r[0])), datasets:[
         {label:"2023", data:rows3.map(r => r[1]), backgroundColor:rows3.map(r => r[4] ? tone(r[4], COL.context) : COL.world), borderWidth:0, borderRadius:2, barThickness:14},
         {label:"2030 (projected)", data:rows3.map(r => r[2]), backgroundColor:rows3.map(r => !H || r[4] === H ? COL.region : "rgba(12,115,124,.25)"), borderWidth:0, borderRadius:2, barThickness:14}]},
       options:{indexAxis:"y", layout:{padding:{right:52}}, plugins:{legend:{position:"bottom", labels:{color:COL.ink, boxWidth:12}}, endLabels:{on:"bars", fmt:v => fmt(v) + "%"},
-        tooltip:customTip("tip3", p => p.raw == null ? null : ({dim:"Access to glasses (adults 50+)", name:`${rows3[p.dataIndex][0]}, ${p.dataset.label}`, value:`${fmt(p.raw, 1)}% have working distance glasses`,
+        tooltip:customTip("tip3", p => p.raw == null ? null : ({dim:"Prescribed glasses (adults 50+)", name:`${rows3[p.dataIndex][0]}, ${p.dataset.label}`, value:`${fmt(p.raw, 1)}% have working distance glasses`,
           note:`${fmt(100 - p.raw)} in 100 who need them don’t.${rows3[p.dataIndex][3] ? " Regional estimate." : ""}`, src:"Bourne et al. (2025), Lancet Global Health"}))},
         scales:{x:{beginAtZero:true, max:100, grid:{color:COL.grid}, ticks:{callback:v => v + "%", ...xTicks()}, title:ax(small() ? "With working glasses (%)" : "Adults 50+ with working glasses (%)")}, y:{grid:{display:false}, ticks:tickFont(rows3.map(r => r[0]))}}}});
     $("a3").textContent = `Bar chart of effective refractive error coverage for adults 50 and over: ${rows3.map(r => `${r[0]} ${fmt(r[1])}%${r[2] ? ` (${fmt(r[2])}% projected for 2030)` : ""}`).join("; ")}.`;
@@ -492,7 +496,7 @@
     {key:"burden", label:"Burden", desc:"Share of people with distance vision loss", v:x => x.distance_loss_asr_2023, f:v => fmt(v / 1000, 1) + "% of people"},
     {key:"myopia", label:"Refractive error & myopia", desc:"Myopia projected for 2050 (regional)", v:x => x.myopia[2050], f:v => fmt(v) + "% short-sighted by 2050"},
     {key:"causes", label:"Causes", desc:"Share of distance loss that is uncorrected refractive error", v:x => x.refraction_share_of_distance_pct, f:v => fmt(v) + "% uncorrected refractive error"},
-    {key:"access", label:"Access", desc:"Over-50s without the correct glasses", v:x => 100 - erecOf(x, 2023), f:v => fmt(v) + "% without the correct glasses"},
+    {key:"access", label:"Prescribed glasses", desc:"Over-50s without the correct glasses", v:x => 100 - erecOf(x, 2023), f:v => fmt(v) + "% without the correct glasses"},
     {key:"pop", label:"Population & ageing", desc:"Growth in vision loss to 2050", v:x => x.vision_loss_change_pct, f:v => (v >= 0 ? "+" : "") + fmt(v) + "% by 2050"},
     {key:"life", label:"Lifestyle", desc:"People online (screen time, indoor life)", v:x => x.internet_pct, f:v => fmt(v) + "% online"}];
   const DCOL = ["#0072B2", "#56B4E9", "#009E73", "#E69F00", "#CC79A7", "#7f8c8d"];   /* Okabe–Ito, colour-blind safe */

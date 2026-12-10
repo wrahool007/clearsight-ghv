@@ -4,7 +4,7 @@
   --ink:#0f262b; --ink-2:#4a6670; --muted:#566f78;
   --accent:#0c737c; --accent-deep:#0a5c64; --accent-soft:#d9eff0; --accent-ink:#f5fbfb; --amber:#c77d18; --amber-soft:#fdf0dc;
   --ocean:#cfe3e6; --ocean-edge:#9fc3c8; --grat:#bcd7db; --nodata:#c9d3d6; --nodata-2:#eef2f3; --land-line:#5f7a83; --land-quiet:#e4ecee; --select:#0f262b;
-  --d1:#ffffcc; --d2:#a1dab4; --d3:#41b6c4; --d4:#2c7fb8; --d5:#253494; --dot:#0a5c64;   /* ColorBrewer YlGnBu */
+  --d1:#ffffcc; --d2:#a1dab4; --d3:#41b6c4; --d4:#2c7fb8; --d5:#253494; --dot:#9078C8; --dot-now:#4B2C82; --dot-proj:#8B1E1E;   /* ColorBrewer YlGnBu */
   --c-refraction:#0a5c64; --c-other:#c9d6d9; --c-gap:#2c7fb8; --c-othercause:#41b6c4; --c-country:#c77d18; --c-region:#0e7c86; --c-world:#8aa3ab; --c-context:#b2cdd1;
   --chart-grid:rgba(15,38,43,.10);
   --font:"Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -367,7 +367,7 @@ html[data-theme="dark"]{color-scheme:dark;
   --bg:#07121a; --bg-2:#0c1b25; --panel:#0f2029; --panel-2:#15303b; --rule:#24434d; --rule-2:#345a66;
   --ink:#e8f4f5; --ink-2:#b3cbd0; --muted:#91adb4;
   --accent:#4fc3cc; --accent-deep:#8fe0e5; --accent-soft:#17414a; --accent-ink:#06191c; --amber:#f2ad52; --amber-soft:#3a2a12;
-  --ocean:#0d2a33; --ocean-edge:#2d5a64; --grat:#1e4149; --nodata:#2f4d55; --nodata-2:#13262d; --land-line:#3e6a74; --land-quiet:#15303a; --select:#ffffff; --dot:#8fe0e5;
+  --ocean:#0d2a33; --ocean-edge:#2d5a64; --grat:#1e4149; --nodata:#2f4d55; --nodata-2:#13262d; --land-line:#3e6a74; --land-quiet:#15303a; --select:#ffffff; --dot:#D6A0FF; --dot-now:#8F5FD0; --dot-proj:#FF6B6B;
   --ocean-hi:#1d4a57; --glow:rgba(79,195,204,.24);
   --d1:#2a5566; --d2:#2b6f8f; --d3:#3fb0b8; --d4:#9fe0c0; --d5:#fff3b8;
   --c-refraction:#8fe0e5; --c-other:#34535b; --c-gap:#4fa3d8; --c-othercause:#4fc3cc; --c-country:#f2ad52; --c-region:#4fc3cc; --c-world:#7f9ea4; --c-context:#34535b;
